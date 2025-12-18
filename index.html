@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>SAAE Jacareí - Calculadora de Vazão </title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 860px; margin: 20px auto; padding: 0 12px; background-color: #f5f6f7; /* cinza bem claro */ }
+   /*inserir container */ .container {  background: #ffffff;  border-radius: 12px;  box-shadow: 0 4px 14px rgba(0,0,0,0.06);  padding: 16px 18px;}
+    header { display: flex; align-items: center; margin-bottom: 10px; }
+    header img { height: 52px; margin-right: 14px; }
+    header h1 { font-size: 22px; margin: 0; }
+    header p { margin: 2px 0 0 0; font-size: 12px; color: #555; }
+
+    
+
+    fieldset { margin-bottom: 18px; padding: 10px 15px; border-radius: 8px; border: 1px solid #ddd; }
+    legend { font-weight: bold; }
+    label { display: block; margin-top: 8px; }
+    input { padding: 6px; margin-top: 2px; width: 190px; border-radius: 6px; border: 1px solid #bbb; }
+
+    button { margin-top: 10px; padding: 7px 12px; cursor: pointer; }
+    ul { margin-top: 6px; }
+
+    .nota { font-size: 11px; color: #555; line-height: 1.4; margin-top: 6px; }
+
+    /* Resultado em destaque (modelo novo) */
+    .resultado-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #eef6ff;
+      border: 1px solid #cfe6ff;
+      display: none;
+    }
+    .resultado-box .titulo {
+      font-size: 12px;
+      color: #0b5aa5;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    .resultado-box .valor {
+      font-weight: bold;
+      color: #0b5aa5;
+      font-size: 16px;
+    }
+
+    .preset-buttons button { margin-right: 6px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+
+    <div class="container">
+  
+
+  <header>
+    <!-- Coloque o arquivo logo_saae.png na mesma pasta deste HTML -->
+    <img src="logo_saae.png" alt="SAAE Jacareí">
+    <div>
+      <h1>Calculadora de Vazão x Imóveis e Empreendimentos</h1>
+      <p>SAAE Jacareí – Ferramenta para estimativas preliminares de atendimento</p>
+    </div>
+  </header>
+
+  <!-- (5) Texto do primeiro modelo (com os 3 tópicos) -->
+  <p><strong>Esta ferramenta permite estimar:</strong></p>
+  <ul>
+    <li>Quantos imóveis residenciais podem ser atendidos por uma vazão disponível;</li>
+    <li>Qual vazão é necessária para atender um número de imóveis residenciais;</li>
+    <li>Qual vazão é necessária para empreendimentos, escolas, indústrias ou similares, a partir do número de pessoas.</li>
+  </ul>
+
+  <!-- PARÂMETROS GERAIS RESIDENCIAIS -->
+  <fieldset>
+    <legend>Parâmetros gerais (Residencial)</legend>
+    <label>
+      Consumo per capita residencial (L/hab.dia):
+      <input type="number" id="consumoPerCapitaRes" value="150">
+    </label>
+    <label>
+      Habitantes por imóvel:
+      <input type="number" id="habitantesPorImovel" value="4">
+    </label>
+
+    <!-- (3) Manter exatamente o trecho de sugestão -->
+    <div class="nota">
+      <strong>Sugestão para estudos preliminares:</strong><br>
+      • Consumo per capita residencial: ~130–180 L/hab.dia<br>
+      • Habitantes por imóvel: 3 a 4 (área urbana típica)
+    </div>
+  </fieldset>
+
+  <!-- CASO 1 - A PARTIR DA VAZÃO (RESIDENCIAL) -->
+  <fieldset>
+    <legend>Caso 1 – Tenho a vazão do sistema (Residencial)</legend>
+    <label>
+      Vazão disponível (m³/h):
+      <input type="number" id="vazaoSistemaRes" step="0.01" placeholder="Ex.: 6,6">
+    </label>
+
+    <!-- (4) Botão estilo simples do modelo anterior -->
+    <button type="button" onclick="calcularImoveisRes()">Calcular imóveis atendidos</button>
+
+    <!-- Resultado no modelo novo -->
+    <div class="resultado-box" id="boxRes1">
+      <div class="titulo">Resultado (Caso 1)</div>
+      <div class="valor" id="resultadoImoveisRes"></div>
+    </div>
+  </fieldset>
+
+  <!-- CASO 2 - A PARTIR DOS IMÓVEIS (RESIDENCIAL) -->
+  <fieldset>
+    <legend>Caso 2 – Tenho a quantidade de imóveis (Residencial)</legend>
+    <label>
+      Número de imóveis:
+      <input type="number" id="numImoveisRes" placeholder="Ex.: 250">
+    </label>
+
+    <button type="button" onclick="calcularVazaoRes()">Calcular vazão necessária</button>
+
+    <div class="resultado-box" id="boxRes2">
+      <div class="titulo">Resultado (Caso 2)</div>
+      <div class="valor" id="resultadoVazaoRes"></div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Empreendimento / Escola / Indústria (Caso 3)</legend>
+
+    <div class="preset-buttons">
+      <span class="nota"><strong>Aplicar parâmetros típicos:</strong></span><br>
+      <button type="button" onclick="aplicarPreset('escritorio')">Escritório</button>
+      <button type="button" onclick="aplicarPreset('escola')">Escola</button>
+      <button type="button" onclick="aplicarPreset('industria_leve')">Indústria leve</button>
+      <button type="button" onclick="aplicarPreset('personalizado')">Personalizado</button>
+    </div>
+
+    <label>
+      Número de pessoas:
+      <input type="number" id="numPessoasEmp" placeholder="Ex.: 3000">
+    </label>
+    <label>
+      Consumo per capita específico (L/pessoa/dia):
+      <input type="number" id="consumoPerCapitaEmp" placeholder="Ex.: 70">
+    </label>
+    <label>
+      Horas de funcionamento por dia:
+      <input type="number" id="horasFuncEmp" placeholder="Ex.: 10">
+    </label>
+
+    <div id="explicacaoPreset" class="nota">
+      Ajuste os parâmetros conforme o tipo de uso e as premissas do estudo.
+    </div>
+
+    <button type="button" onclick="calcularEmpreendimento()">Calcular vazão necessária</button>
+
+    <div class="resultado-box" id="boxEmp">
+      <div class="titulo">Resultado (Caso 3)</div>
+      <div class="valor" id="resultadoEmpreendimento"></div>
+    </div>
+  </fieldset>
+
+  <!-- (1) Pressupostos: manter texto, só sem “acadêmico” -->
+  <h2>Pressupostos utilizados nos cálculos</h2>
+  <p class="nota">
+    Esta calculadora é uma ferramenta simplificada para estimativas preliminares. Os parâmetros devem ser ajustados
+    conforme estudos específicos, normas técnicas e diretrizes da autarquia. Em linhas gerais:
+  </p>
+  <ul class="nota">
+    <li><strong>Consumo per capita residencial (L/hab.dia):</strong> valores usuais em sistemas urbanos variam, em muitos manuais técnicos brasileiros, de cerca de 130 a 200 L/hab.dia, dependendo do porte da cidade, padrão de consumo e políticas de uso racional.</li>
+    <li><strong>Consumo per capita específico (empreendimento/escola/indústria):</strong> deve considerar o tipo de atividade (escritório, comércio, indústria leve, escola, hospital etc.) e pode ser orientado por normas de instalações prediais de água fria, normas de sistemas de abastecimento e manuais de concessionárias de saneamento (por exemplo, ABNT NBR 5626 e ABNT NBR 12218, além de manuais internos da companhia).</li>
+    <li><strong>Habitantes por imóvel:</strong> média de moradores por unidade residencial, com base em censos demográficos (tipicamente entre 2,5 e 4 moradores por domicílio urbano).</li>
+    <li><strong>Consumo por imóvel residencial (m³/dia):</strong> C_imóvel = (consumo per capita residencial × habitantes por imóvel) / 1000.</li>
+    <li><strong>Volume diário disponível (m³/dia):</strong> V_dia = vazão (m³/h) × 24 h.</li>
+    <li><strong>Imóveis atendidos (estimativa):</strong> N_imóveis = V_dia / C_imóvel.</li>
+    <li><strong>Volume diário necessário (empreendimento):</strong> V_dia_emp = (nº de pessoas × consumo per capita específico) / 1000.</li>
+    <li><strong>Vazão média necessária (empreendimento):</strong> Q_média = V_dia_emp / horas de funcionamento.</li>
+  </ul>
+
+  <p class="nota">
+    Importante: esta versão não considera perdas na distribuição, variações horárias de consumo, coeficientes de ponta,
+    reservas em reservatórios nem fatores de segurança. Para dimensionamentos oficiais, devem ser seguidas as normas
+    técnicas aplicáveis, legislações vigentes e diretrizes do SAAE Jacareí.
+  </p>
+
+  <script>
+    // ===== Helpers: limpar/ocultar para evitar “misturar” casos =====
+    function esconderResultados() {
+      document.getElementById('boxRes1').style.display = 'none';
+      document.getElementById('boxRes2').style.display = 'none';
+      document.getElementById('boxEmp').style.display = 'none';
+    }
+
+    function limparCaso1() {
+      document.getElementById('vazaoSistemaRes').value = '';
+    }
+    function limparCaso2() {
+      document.getElementById('numImoveisRes').value = '';
+    }
+    function limparCaso3() {
+      document.getElementById('numPessoasEmp').value = '';
+      document.getElementById('consumoPerCapitaEmp').value = '';
+      document.getElementById('horasFuncEmp').value = '';
+      document.getElementById('explicacaoPreset').innerText =
+        'Ajuste os parâmetros conforme o tipo de uso e as premissas do estudo.';
+    }
+
+    // Consumo por imóvel residencial (m³/dia)
+    function getConsumoImovelResM3dia() {
+      const consumoPerCapita = parseFloat(document.getElementById('consumoPerCapitaRes').value);
+      const habitantes = parseFloat(document.getElementById('habitantesPorImovel').value);
+
+      if (isNaN(consumoPerCapita) || consumoPerCapita <= 0 ||
+          isNaN(habitantes) || habitantes <= 0) {
+        alert('Preencha consumo per capita residencial e habitantes por imóvel com valores válidos.');
+        return null;
+      }
+      return (consumoPerCapita * habitantes) / 1000.0; // m³/dia
+    }
+
+    // (2) Quando calcula um caso, limpa os outros casos e oculta resultados antigos
+    function calcularImoveisRes() {
+      esconderResultados();
+      limparCaso2();
+      limparCaso3();
+
+      const vazao = parseFloat(document.getElementById('vazaoSistemaRes').value);
+      const consumoImovel = getConsumoImovelResM3dia();
+      if (consumoImovel === null) return;
+
+      if (isNaN(vazao) || vazao <= 0) {
+        alert('Informe uma vazão disponível válida (m³/h).');
+        return;
+      }
+
+      const volumeDia = vazao * 24.0;
+      const imoveis = volumeDia / consumoImovel;
+
+      document.getElementById('resultadoImoveisRes').innerText =
+        '≈ ' + imoveis.toFixed(0) + ' imóveis residenciais';
+      document.getElementById('boxRes1').style.display = 'block';
+    }
+
+    function calcularVazaoRes() {
+      esconderResultados();
+      limparCaso1();
+      limparCaso3();
+
+      const numImoveis = parseFloat(document.getElementById('numImoveisRes').value);
+      const consumoImovel = getConsumoImovelResM3dia();
+      if (consumoImovel === null) return;
+
+      if (isNaN(numImoveis) || numImoveis <= 0) {
+        alert('Informe um número de imóveis válido.');
+        return;
+      }
+
+      const volumeDiaNecessario = numImoveis * consumoImovel;
+      const vazaoNecessaria = volumeDiaNecessario / 24.0;
+
+      document.getElementById('resultadoVazaoRes').innerText =
+        vazaoNecessaria.toFixed(2) + ' m³/h';
+      document.getElementById('boxRes2').style.display = 'block';
+    }
+
+    function aplicarPreset(tipo) {
+      const campoConsumo = document.getElementById('consumoPerCapitaEmp');
+      const campoHoras = document.getElementById('horasFuncEmp');
+      const explicacao = document.getElementById('explicacaoPreset');
+
+      if (tipo === 'escritorio') {
+        campoConsumo.value = 50;
+        campoHoras.value = 9;
+        explicacao.innerText = 'Preset: Escritório. Ajuste conforme características do empreendimento e diretrizes internas.';
+      } else if (tipo === 'escola') {
+        campoConsumo.value = 70;
+        campoHoras.value = 8;
+        explicacao.innerText = 'Preset: Escola. Considerar alunos + funcionários. Ajuste conforme turnos, refeitório, limpeza e particularidades.';
+      } else if (tipo === 'industria_leve') {
+        campoConsumo.value = 90;
+        campoHoras.value = 10;
+        explicacao.innerText = 'Preset: Indústria leve. Para processos industriais com consumo específico, ajustar conforme o processo.';
+      } else {
+        campoConsumo.value = '';
+        campoHoras.value = '';
+        explicacao.innerText = 'Ajuste os parâmetros conforme o tipo de uso e as premissas do estudo.';
+      }
+    }
+
+    function calcularEmpreendimento() {
+      esconderResultados();
+      limparCaso1();
+      limparCaso2();
+
+      const numPessoas = parseFloat(document.getElementById('numPessoasEmp').value);
+      const consumoPerCapitaEmp = parseFloat(document.getElementById('consumoPerCapitaEmp').value);
+      const horasFunc = parseFloat(document.getElementById('horasFuncEmp').value);
+
+      if (isNaN(numPessoas) || numPessoas <= 0) { alert('Informe um número de pessoas válido.'); return; }
+      if (isNaN(consumoPerCapitaEmp) || consumoPerCapitaEmp <= 0) { alert('Informe um consumo per capita específico válido.'); return; }
+      if (isNaN(horasFunc) || horasFunc <= 0) { alert('Informe as horas de funcionamento por dia.'); return; }
+
+      const volumeDiaEmp = (numPessoas * consumoPerCapitaEmp) / 1000.0;
+      const vazaoMedia = volumeDiaEmp / horasFunc;
+
+      document.getElementById('resultadoEmpreendimento').innerText =
+        'Volume diário: ' + volumeDiaEmp.toFixed(2) + ' m³/dia | Vazão média: ' + vazaoMedia.toFixed(2) + ' m³/h';
+      document.getElementById('boxEmp').style.display = 'block';
+    }
+  </script>
+   </div>
+</body>
+</html>
